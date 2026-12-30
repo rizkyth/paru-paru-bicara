@@ -30,10 +30,12 @@ const paru = buatKarakter();
 const dudukan = new THREE.Group();
 dudukan.add(paru.objek);
 
-// Menutup gambar karakter di poster supaya karakter 3D tampak keluar dari poster.
-// Ukuran mengikuti area biru di poster (lebar poster = 1). Sesuaikan jika desain poster berganti.
-const latar = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.677), new THREE.MeshBasicMaterial({ color: '#cdeaf0' }));
-latar.position.set(0, 0.021, 0);
+// Ruangan di poster tanpa karakternya, menutup gambar cetak supaya karakter 3D tampak keluar dari poster.
+// Ukuran dan letak mengikuti poster-final (lebar poster = 1). Buat ulang jika desain poster berganti.
+const gambarLatar = new THREE.TextureLoader().load('./gambar/latar.webp');
+gambarLatar.colorSpace = THREE.SRGBColorSpace;
+const latar = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.5476), new THREE.MeshBasicMaterial({ map: gambarLatar, transparent: true, depthWrite: false }));
+latar.position.set(0, 0.2582, 0);
 
 // Ilustrasi yang melayang di samping karakter.
 const pemuat = new THREE.TextureLoader(), tekstur = {};
@@ -41,7 +43,7 @@ for (const nama in IKON) { tekstur[nama] = pemuat.load(IKON[nama]); tekstur[nama
 const ilustrasi = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: tekstur.paru, transparent: true }));
 ilustrasi.visible = false;
 
-const TATA = { tengah: { x: 0, y: -0.02, s: 0.29 }, samping: { x: -0.2, y: -0.06, s: 0.235 } };
+const TATA = { tengah: { x: 0.03, y: 0.25, s: 0.22 }, samping: { x: -0.2, y: -0.07, s: 0.235 } };
 let tata = TATA.tengah, sorotan = null, besar = 0, waktu = 0;
 dudukan.position.set(tata.x, tata.y, 0.18); dudukan.scale.setScalar(tata.s);
 
@@ -61,7 +63,7 @@ function gerakkan(dt) {
   if (!cocok && besar < 0.08 && sorotan) ilustrasi.material.map = tekstur[sorotan];
   ilustrasi.visible = besar > 0.02;
   ilustrasi.scale.setScalar(Math.max(besar, 0.001));
-  ilustrasi.position.set(0.31, 0.2 + 0.012 * Math.sin(waktu * 2.2), 0.2);
+  ilustrasi.position.set(0.29, 0.18 + 0.012 * Math.sin(waktu * 2.2), 0.2);
 }
 
 // ---------- Pemutar takarir ----------
