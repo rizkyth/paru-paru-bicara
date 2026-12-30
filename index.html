@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Paru-Paru Bicara</title>
+<link rel="stylesheet" href="./gaya.css">
+<script type="importmap">{ "imports": {
+  "three": "./vendor/three.module.min.js",
+  "three/addons/renderers/CSS3DRenderer.js": "./vendor/CSS3DRenderer.js"
+} }</script>
+</head>
+<body>
+<div id="ar"></div>
+
+<section id="kartu" aria-labelledby="judul" hidden>
+  <h2 id="judul"></h2>
+  <ul id="ikon"></ul>
+  <p id="ringkas"></p>
+</section>
+
+<div id="bingkai" hidden><i></i><span id="petunjuk" role="status">Arahkan kamera ke poster</span></div>
+
+<section id="panel" hidden>
+  <p id="takarir" aria-live="polite"></p>
+  <div id="menu" hidden>
+    <h2>Pilih Materi Edukasi</h2>
+    <div id="pilihan"></div>
+    <button id="selesaiMenu" class="garis" hidden>Selesai</button>
+  </div>
+  <nav id="navigasi" hidden>
+    <button id="kembali" class="garis">Kembali</button>
+    <button id="ulangi" class="garis">Ulangi Materi</button>
+    <button id="selesai">Selesai</button>
+  </nav>
+</section>
+
+<main id="awal" class="layar">
+  <img src="./gambar/karakter.webp" alt="Karakter Paru-Paru melambaikan tangan">
+  <h1>Paru-Paru Bicara</h1>
+  <p id="info">Izinkan kamera, lalu arahkan ke poster untuk bertemu Paru-Paru.</p>
+  <button id="mulai" disabled>Menyiapkan…</button>
+</main>
+
+<section id="akhir" class="layar" hidden>
+  <img src="./gambar/karakter.webp" alt="">
+  <h1>Terima kasih!</h1>
+  <p>TBC bisa dicegah dan disembuhkan. Jika bergejala, segera periksa ke fasilitas kesehatan.</p>
+  <button id="lagi">Mulai lagi</button>
+  <small>Untuk edukasi, bukan pengganti pemeriksaan dokter. Sumber: RSUP Dr. Kariadi, Kementerian Kesehatan RI, dan WHO (2026).</small>
+</section>
+
+<script type="module" src="./js/ar.js"></script>
+<script nomodule>document.querySelector('#info').textContent = 'Browser ini terlalu lama. Buka dengan Chrome atau Safari versi terbaru.';</script>
+</body>
+</html>

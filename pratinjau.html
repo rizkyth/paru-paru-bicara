@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratinjau Karakter Paru-Paru Bicara</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { font: 500 16px/1.4 system-ui, "Segoe UI", sans-serif; color: #0d4a50; background: linear-gradient(#e2f4f8, #fff 75%); height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+  #panggung { flex: 1; min-height: 0; position: relative; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  form { background: #fff; padding: 14px 16px 18px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: center; box-shadow: 0 -2px 16px #0d4a5018; }
+  fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  legend { font-size: 14px; margin-bottom: 5px; padding: 0; }
+  button { font: inherit; font-size: 15px; min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1.5px solid #12807f; background: #fff; color: #0c6a6a; cursor: pointer; }
+  button[aria-pressed=true] { background: #0c7675; color: #fff; }
+  @media (max-width: 600px) { form { gap: 10px 20px; justify-content: flex-start; } button { padding: 0 11px; } }
+  button:focus-visible { outline: 3px solid #f2a93b; outline-offset: 2px; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="panggung"><canvas aria-label="Karakter paru-paru 3D"></canvas></div>
+<form>
+  <fieldset data-jenis="gerakan"><legend>Gerakan</legend>
+    <button type="button" value="diam" aria-pressed="true">Diam</button><button type="button" value="sapa">Melambai</button><button type="button" value="tunjukKiri">Tunjuk kiri</button><button type="button" value="tunjukKanan">Tunjuk kanan</button>
+  </fieldset>
+  <fieldset data-jenis="ekspresi"><legend>Ekspresi</legend>
+    <button type="button" value="netral" aria-pressed="true">Netral</button><button type="button" value="senang">Senang</button><button type="button" value="prihatin">Prihatin</button>
+  </fieldset>
+  <fieldset><legend>Lainnya</legend>
+    <button type="button" id="bicara" aria-pressed="false">Bicara</button><button type="button" id="muncul">Muncul</button>
+  </fieldset>
+</form>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+import { buatKarakter, buatCahaya } from './js/karakter.js';
+
+const kanvas = document.querySelector('canvas'), panggung = document.querySelector('#panggung');
+const renderer = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const scene = new THREE.Scene(), kamera = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+const kontrol = new OrbitControls(kamera, kanvas);
+kontrol.target.set(0, 0.08, 0); kontrol.enablePan = false; kontrol.enableDamping = true;
+const paru = buatKarakter();
+scene.add(paru.objek, buatCahaya());
+
+function ukur() {
+  const { clientWidth: w, clientHeight: h } = panggung;
+  renderer.setSize(w, h, false); kamera.aspect = w / h;
+  const jauh = Math.max(3.1, 4.3 / kamera.aspect) / 2 / Math.tan(THREE.MathUtils.degToRad(16));
+  const arah = kamera.position.lengthSq() ? kamera.position.clone().sub(kontrol.target).normalize() : new THREE.Vector3(0, 0.05, 1).normalize();
+  kamera.position.copy(kontrol.target).addScaledVector(arah, jauh); kamera.updateProjectionMatrix();
+}
+new ResizeObserver(ukur).observe(panggung); ukur();
+
+document.querySelectorAll('fieldset[data-jenis]').forEach((f) => f.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  f.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+  paru[f.dataset.jenis](b.value);
+}));
+document.querySelector('#bicara').onclick = (e) => { const n = e.target.getAttribute('aria-pressed') !== 'true'; e.target.setAttribute('aria-pressed', n); paru.bicara(n); };
+document.querySelector('#muncul').onclick = () => paru.muncul();
+
+const jam = new THREE.Clock();
+renderer.setAnimationLoop(() => { paru.perbarui(jam.getDelta()); kontrol.update(); renderer.render(scene, kamera); });
+window.pratinjau = { renderer, scene, kamera, kontrol, paru };
+</script>
+</body>
+</html>
