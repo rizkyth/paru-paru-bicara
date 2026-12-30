@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { MindARThree } from '../vendor/mindar/mindar-image-three.prod.js';
 import { buatKarakter, buatCahaya } from './karakter.js';
 import { IKON } from './ikon.js';
+import { siapkanSuara, lamaSuara, waktuBaris, putarSuara, hentikanSuara, jedaSuara, posisiSuara, adaSuara, kerasSuara } from './suara.js';
 import { PEMBUKA, MATERI, PENUTUP } from './materi.js';
 
 const el = (id) => document.getElementById(id);
@@ -64,25 +65,34 @@ function gerakkan(dt) {
 }
 
 // ---------- Pemutar takarir ----------
-// Lama tiap baris sebanding dengan panjang teksnya. Berhenti sementara saat poster tidak terlihat.
-const pemutar = { naskah: null, detik: 0, baris: -1, usai: null };
+// Lama tiap baris sebanding dengan panjang teksnya, kecuali rekamannya punya catatan waktu.
+// Jika ada rekaman, waktunya mengikuti suara. Berhenti sementara saat poster tidak terlihat.
+const pemutar = { naskah: null, detik: 0, baris: -1, usai: null, macet: 0 };
 
 function putar(naskah, usai) {
+  const lama = lamaSuara(naskah.suara), durasi = lama ?? naskah.durasi;
   const total = naskah.baris.reduce((n, b) => n + b.teks.length, 0);
   let t = 0;
-  const jadwal = naskah.baris.map((b) => ({ ...b, mulai: t, akhir: (t += (b.teks.length / total) * naskah.durasi) }));
-  Object.assign(pemutar, { naskah: jadwal, detik: 0, baris: -1, usai });
+  const awalBaris = naskah.baris.map((b, i) => { const a = t; t += (b.teks.length / total) * durasi; return waktuBaris(naskah.suara, i) ?? a; });
+  const jadwal = naskah.baris.map((b, i) => ({ ...b, mulai: awalBaris[i], akhir: awalBaris[i + 1] ?? durasi }));
+  Object.assign(pemutar, { naskah: jadwal, detik: 0, baris: -1, usai, macet: 0 });
+  putarSuara(naskah.suara);
   maju(0);
 }
 
 function maju(dt) {
   const p = pemutar;
   if (!p.naskah) return;
-  p.detik += dt;
+  const posisi = posisiSuara();
+  if (posisi !== null) { p.detik = posisi; p.macet = 0; }
+  else if (adaSuara()) {
+    // Suara tertahan (misalnya ada telepon masuk): setelah 1,5 detik lanjut dengan takarir saja.
+    if ((p.macet += dt) > 1.5) hentikanSuara();
+  } else p.detik += dt;
   const i = p.naskah.findIndex((b) => p.detik < b.akhir);
   if (i < 0) {
     const usai = p.usai;
-    p.naskah = null; paru.bicara(false); paru.gerakan('diam'); paru.ekspresi('netral');
+    p.naskah = null; hentikanSuara(); paru.bicara(false); paru.gerakan('diam'); paru.ekspresi('netral');
     usai?.();
     return;
   }
@@ -91,6 +101,7 @@ function maju(dt) {
     p.baris = i; takarir.textContent = b.teks;
     paru.bicara(true); paru.ekspresi(b.ekspresi); paru.gerakan(b.gerakan ?? 'tunjukKanan');
   }
+  if (posisi !== null) paru.bicara(kerasSuara());
   const daftar = b.sorot ?? [];
   sorot(daftar[Math.min(daftar.length - 1, Math.floor(((p.detik - b.mulai) / (b.akhir - b.mulai)) * daftar.length))] ?? null);
 }
@@ -102,7 +113,7 @@ function sorot(nama) {
 }
 
 function hentikan() {
-  pemutar.naskah = null; sorot(null);
+  pemutar.naskah = null; hentikanSuara(); sorot(null);
   paru.bicara(false); paru.gerakan('diam'); paru.ekspresi('netral');
 }
 
@@ -161,20 +172,23 @@ el('lagi').onclick = () => location.reload();
 
 // ---------- Poster terlihat atau hilang ----------
 jangkar.onTargetFound = () => {
-  terlihat = true; bingkai.hidden = true; clearTimeout(pengingat);
+  terlihat = true; jedaSuara(document.hidden); bingkai.hidden = true; clearTimeout(pengingat);
   if (sudahMulai) return;              // poster ditemukan lagi: lanjutkan dari tempat berhenti
   sudahMulai = true;
   paru.muncul(); tampil({});
   putar(PEMBUKA, bukaMenu);
 };
 jangkar.onTargetLost = () => {
-  terlihat = false;
+  terlihat = false; jedaSuara(true);
   if (!el('akhir').hidden) return;
   bingkai.hidden = false; bingkai.classList.toggle('ringkas', sudahMulai);
   petunjuk.textContent = 'Arahkan kamera kembali ke poster';
 };
 
+document.addEventListener('visibilitychange', () => jedaSuara(document.hidden || !terlihat));
+
 async function mulai() {
+  siapkanSuara();
   tombol.disabled = true; tombol.textContent = 'Membuka kamera…';
   if (!navigator.mediaDevices?.getUserMedia) return gagal('Kamera hanya bisa dipakai lewat alamat https. Periksa alamat halaman ini.');
 
@@ -192,7 +206,7 @@ async function mulai() {
   }
   awal.hidden = true;
   if (!sudahMulai) {
-    bingkai.hidden = false;
+    bingkai.hidden = false; putarSuara('pindai');
     pengingat = setTimeout(() => { petunjuk.textContent = 'Poster belum terdeteksi. Coba arahkan kembali kamera, lurus dari depan poster.'; }, 7000);
   }
   const jam = new THREE.Clock();

@@ -17,6 +17,7 @@ Buka `http://localhost:8123` di Chrome. Di HP, kamera hanya bisa dipakai lewat a
 - `index.html`, `gaya.css`: tampilan aplikasi
 - `js/ar.js`: pemindaian poster, menu, dan navigasi
 - `js/materi.js`: teks materi dan takarir
+- `js/suara.js`, `suara/`: pemutar narasi dan rekamannya (sementara memakai suara komputer)
 - `js/ikon.js`: gambar ikon
 - `js/karakter.js`: karakter 3D dan animasinya
 - `target/poster.mind`: data pengenal poster

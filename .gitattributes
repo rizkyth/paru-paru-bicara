@@ -1,3 +1,5 @@
 * text=auto
 *.mind binary
 *.webp binary
+*.m4a binary
+*.mp3 binary
